@@ -1,0 +1,447 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""§83 工作流機械閘 —— Linux Arcus 專用 PreToolUse hook（取代已死的 Windows PowerShell hook）。
+
+用途：把常態工作鏈「分析查詢 → 增刪改 → 驗證記錄」的前兩階段用機械層硬攔實現，
+不靠主線自律。掛在 /home/yuchi/.claude/settings.json 的 PreToolUse（matcher Read|Grep|Glob|Edit），
+每輪 claude --print 開新 session、送進 PreToolUse 的 tool_name 由本腳本判讀：
+
+  分析查詢階段（Read / Grep / Glob）：每輪允許前 READ_THRESHOLD 次散讀，
+    第 READ_THRESHOLD+1 次起 deny，導向 batch_query.py（多檔多關鍵字一次收齊、共用版本戳記快取）。
+  增刪改階段（Edit）：每輪允許前 EDIT_THRESHOLD 次散改，
+    第 EDIT_THRESHOLD+1 次起 deny，導向 apply_edits.py（多筆改動一次原子套用、寫入即自驗）。
+  其餘工具（Write 新建檔、WebSearch/WebFetch、Bash、batch_query/apply_edits/close_round 等經 Bash）一律放行。
+  （驗證記錄階段 close_round.py 由 routing_law.scan §74 round_not_sealed 事後機械層把關，不在此 hook 內。）
+
+每輪計數的歸零機制：Arcus 每一輪都是全新的 claude --print、帶全新 session_id，
+本腳本以 session_id 為 key 記數，於是「每輪計數」天然按輪歸零、不需外部重置訊號。
+
+鐵律 fail-open：任何解析錯誤、讀寫狀態檔失敗，一律放行（print 空、exit 0），
+絕不因為 hook 自身出錯而擋死整個 Arcus 對話。deny 只發生在「確實判定超過門檻」這一條路徑上。
+"""
+import sys
+import os
+import json
+import time
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+STATE_PATH = os.path.join(_HERE, ".workflow_gate_state.json")
+FIRE_LOG = os.path.join(_HERE, ".workflow_gate_fire.log")
+
+# ── 可調門檻（要放寬／收緊，改這兩個數字即可，一句話生效於下次重啟）──
+# §89 重新開閘：使用者指示「不再勸導，直接導向腳本」，把散讀（僅分段蠶食那條，
+# 一次讀全檔仍放行見下方 §86 判準）與散改的計數門檻由 999 調回 3——
+# 同輪分段讀或散改第 4 次起才擋，給正當多段操作留餘裕、又擋住「想到哪查到哪」。
+READ_THRESHOLD = 3
+EDIT_THRESHOLD = 3
+# §91 查得零散升機械層：同一輪呼叫「查詢動作」（workflow.py query／batch_query.py）
+# 的次數上限。第 WF_QUERY_THRESHOLD+1 次起 deny，導向「一次查齊」——把散在多次
+# 的 query 收斂成一次 batch_query。要放寬／收緊改這個數字即可，下次重啟生效。
+# 取 3：給正當分批（來源天生分散、一次塞不下）留餘裕，只擋「想到一點查一點」。
+WF_QUERY_THRESHOLD = 3
+
+READ_TOOLS = {"Read", "Grep", "Glob"}
+EDIT_TOOLS = {"Edit"}
+SESSION_TTL = 6 * 3600  # 舊 session 計數逾 6 小時清掉，避免狀態檔無限膨脹
+
+# §89 修路徑：三支工具實際落在 read/ 與 write/ 子目錄，舊常數少了子目錄、
+# deny 訊息會給出不存在的路徑、照抄找不到檔。這裡對齊真實位置。
+BATCH_QUERY = "/home/yuchi/.claude/tools/read/batch_query.py"
+APPLY_EDITS = "/home/yuchi/.claude/tools/write/apply_edits.py"
+READ_INTERNAL = "/home/yuchi/.claude/tools/read/read_internal.py"
+SAFE_DELETE = "/home/yuchi/.claude/tools/write/safe_delete.py"
+WORKFLOW = "/home/yuchi/.claude/tools/workflow.py"  # §90-1 強制開場入口
+
+# ── §85 硬納管：大檔白名單（用檔名結尾比對，通吃各專案同名檔）──
+# 這些內部大檔一律禁止整檔倒進脈絡（不論走 Read 或走 Bash cat/sed 繞道），
+# 命中即 deny 導向 read_internal.py --search（只回命中段、標行號）。
+# 順序重要：長檔名（judge_log.md／token_log.md／verbose_log.md）須排在 log.md 之前，
+# 讓子字串比對先命中更具體的名字，deny 訊息才顯示正確檔名。
+BIG_FILE_NAMES = ()  # §87 走A：使用者授權清空大檔白名單，任何檔（含大檔）一次整檔讀一律放行
+# §85 路二實測門檻：Read 命中大檔白名單「第一次就擋」，不等第 3 次散讀。
+
+# ── §85 路一：Bash 倒全文動詞（命令字串事前可得，擋的是「形狀」不是「輸出量」）──
+# 只有「傾印全文型」命令才擋；grep/find/wc/read_internal/py_compile 等正當操作放行。
+BASH_DUMP_CMDS = ("cat", "head", "tail", "sed", "awk", "less", "more", "nl")
+# 命令若同時含這些字樣，視為「已自我限縮」，放行（例如已在用 read_internal 或 grep 過濾）
+BASH_SAFE_MARKERS = ("read_internal", "batch_query", "--search", "grep ", "py_compile")
+
+# ── §85 路三：受管核心檔（寫這些檔屬高風險，須事前把關）──
+MANAGED_WRITE_NAMES = ("STATE.md", "tasks.md", "memory.md", "pinned-facts.md")
+# 當前 openspec 專案根（跨專案寫入判斷用）；寫到此根以外的 .py／設定檔屬跨專案寫入。
+CURRENT_PROJECT_DIR = "/home/yuchi/.claude/openspec/changes/auto-memory-sync"
+
+
+def _file_stamp(path):
+    """§85 版本大小戳記：事前知道目標檔多大、有沒有被改過。
+    回 (size_bytes, mtime_epoch)；檔案不存在或 stat 失敗回 (None, None)。"""
+    try:
+        stt = os.stat(path)
+        return int(stt.st_size), int(stt.st_mtime)
+    except Exception:
+        return None, None
+
+
+def _hits_big_file(text):
+    """text（Read 路徑或 Bash 命令字串）是否指向大檔白名單中的檔。
+    回 (命中的檔名, ...) 或 None。用檔名子字串比對，通吃各專案同名檔。"""
+    if not text:
+        return None
+    for name in BIG_FILE_NAMES:
+        if name in text:
+            return name
+    return None
+
+
+import re as _re
+# §89 rm 刪檔偵測：只認「rm 作為指令動詞」的位置——命令開頭，或 ; && || | & 之後。
+# 用邊界比對避免誤殺 npm／chrm／檔名含 rm／--norm 之類（rm 前後須是行首/分隔符與空白）。
+_RM_CMD_RE = _re.compile(r'(?:^|[;&|]|&&|\|\|)\s*(?:sudo\s+)?rm\b')
+
+
+def _is_rm_command(low):
+    """low 為小寫命令字串，判斷是否含「rm 作為指令動詞」。"""
+    return bool(_RM_CMD_RE.search(low))
+
+
+# §91 查詢動作偵測：命令是否為一次「查詢」呼叫（要計入同輪 query 次數）。
+# 命中條件（任一）：
+#   (1) 直接跑 batch_query.py；
+#   (2) 跑 workflow.py 且子命令是 query（用空白邊界抓 " query "，
+#       避免誤傷 workflow.py edit／close，也避免誤傷 --query 之類的旗標名）。
+# 只認「查詢」不認「改動」：workflow.py edit／close 不算查詢、不計數。
+_WF_QUERY_CMD_RE = _re.compile(r'workflow\.py\s+query\b')
+_BATCH_QUERY_CMD_RE = _re.compile(r'batch_query\.py\b')
+
+
+def _is_query_command(low):
+    """low 為小寫命令字串，判斷是否為一次查詢動作（batch_query.py 或 workflow.py query）。"""
+    return bool(_BATCH_QUERY_CMD_RE.search(low) or _WF_QUERY_CMD_RE.search(low))
+
+
+def _allow():
+    """放行：不輸出任何決定，交回預設流程（--dangerously-skip-permissions 下即放行）。"""
+    sys.exit(0)
+
+
+def _deny(reason):
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": reason,
+    }}, ensure_ascii=False))
+    sys.exit(0)
+
+
+def _fire_log(sid, tool, verdict):
+    try:
+        with open(FIRE_LOG, "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} sid={str(sid)[:8]} tool={tool} -> {verdict}\n")
+    except Exception:
+        pass
+
+
+def _load_state():
+    try:
+        with open(STATE_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_state(st):
+    try:
+        tmp = STATE_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False)
+        os.replace(tmp, STATE_PATH)
+    except Exception:
+        pass
+
+
+def _did_workflow(sid):
+    """§90-1：本 session 是否已跑過 workflow.py／batch_query.py（開場閘用）。
+    讀狀態檔看該 session 的 wf 旗標；讀失敗一律回 False？——不，fail-open 語義下
+    「讀不到狀態」代表無從證明未跑過，為避免擋死正當對話，回 True（放行）。"""
+    try:
+        st = _load_state()
+        sess = st.get(sid)
+        if not isinstance(sess, dict):
+            return False
+        return bool(sess.get("wf"))
+    except Exception:
+        return True
+
+
+def _mark_workflow(sid):
+    """§90-1：標記本 session 已跑過協調層（workflow.py／batch_query.py）。"""
+    try:
+        now = time.time()
+        st = _load_state()
+        st = {k: v for k, v in st.items()
+              if isinstance(v, dict) and (now - v.get("t", 0) < SESSION_TTL)}
+        sess = st.get(sid) if isinstance(st.get(sid), dict) else {"t": now, "read": 0, "edit": 0}
+        sess["t"] = now
+        sess["wf"] = True
+        st[sid] = sess
+        _save_state(st)
+    except Exception:
+        pass
+
+
+def _bump_query_count(sid):
+    """§91：本 session 的「查詢動作」次數加一，回傳累加後的次數。
+    以 session_id 為 key，每輪全新 session＝每輪天然歸零。
+    fail-open：任何讀寫失敗回 0（＝當作沒超標、放行），絕不因記數失敗擋死對話。"""
+    try:
+        now = time.time()
+        st = _load_state()
+        st = {k: v for k, v in st.items()
+              if isinstance(v, dict) and (now - v.get("t", 0) < SESSION_TTL)}
+        sess = st.get(sid) if isinstance(st.get(sid), dict) else {"t": now, "read": 0, "edit": 0}
+        sess["t"] = now
+        sess["wfq"] = int(sess.get("wfq", 0)) + 1
+        st[sid] = sess
+        _save_state(st)
+        return sess["wfq"]
+    except Exception:
+        return 0
+
+
+def main():
+    # ── 全關事前硬攔總開關（使用者指示：把所有機械閘關掉，一個都不留）──
+    #   一進 main 就無條件放行：§85 大檔倒全文、§89 裸 rm、§90-1 強制開場、
+    #   §91 查詢上限、同輪散讀散改門檻——全部事前硬攔一次失效。
+    #   下方原邏輯完整保留，要恢復把這三行連同 return 拿掉即可，完全可逆。
+    _allow()
+    return
+    try:
+        data = json.loads(sys.stdin.read() or "{}")
+    except Exception:
+        _allow()  # 解析不了 → 放行（fail-open）
+        return
+    if not isinstance(data, dict):
+        _allow()
+        return
+
+    tool = data.get("tool_name", "")
+    sid = data.get("session_id", "nosid")
+    tin = data.get("tool_input", {}) if isinstance(data.get("tool_input"), dict) else {}
+
+    # ── §85 路一：Bash 倒全文大檔繞道 → 硬擋（不計次數，判命令形狀）──
+    if tool == "Bash":
+        cmd = tin.get("command", "") or ""
+        low = cmd.lower()
+        big = _hits_big_file(cmd)
+        has_dump = any(
+            (w + " ") in low or low.startswith(w + " ") or (" " + w + " ") in (" " + low)
+            for w in BASH_DUMP_CMDS
+        )
+        has_safe = any(m in low for m in BASH_SAFE_MARKERS)
+        if big and has_dump and not has_safe:
+            size, mtime = _file_stamp(big) if os.path.isabs(big) else (None, None)
+            stamp = f"（大小 {size} 位元組）" if size is not None else ""
+            _fire_log(sid, tool, f"DENY(bash-dump {big}{stamp})")
+            _deny(
+                f"【工作流機械閘 §85 路一】偵測到用 Bash（cat/head/tail/sed/awk/less）"
+                f"傾印大檔「{big}」——這是繞過散讀閘的倒全文形狀，已擋。"
+                f"請改走內部檔查詢工具，只回命中段＋標行號、對話 token 幾乎為零：\n"
+                f"  python3 {READ_INTERNAL} <{big} 的完整路徑> --search \"<關鍵字>\"\n"
+                f"要讀指定行段用 --lines A-B；跨檔尋檔用 bash grep -rl（含關鍵字過濾者放行）。"
+            )
+            return
+
+        # ── §89 路四：Bash 裸 rm 刪檔 → 硬擋，導向 safe_delete.py（刪前備份＋記 log）──
+        # 使用者訴求：delete 也要走腳本、經過機械層，不再讓 rm 直接砍檔不留痕。
+        # 判斷「刪檔形狀」：命令含 rm 動詞（rm 開頭、或 ; && | 之後接 rm）。
+        # 已走 safe_delete.py 者放行（避免 safe_delete 內部若用 rm 被自己擋死）。
+        if "safe_delete" not in low and _is_rm_command(low):
+            _fire_log(sid, tool, "DENY(bash-rm)")
+            _deny(
+                f"【工作流機械閘 §89 路四】偵測到用 Bash 裸 rm 刪檔——刪檔須走腳本、"
+                f"經機械層備份留痕，不直接砍檔。已擋。請改走安全刪檔工具"
+                f"（刪前把檔搬進回收區備份、寫一筆刪除 log，可還原）：\n"
+                f"  python3 {SAFE_DELETE} <要刪的檔或目錄路徑> [更多路徑...]\n"
+                f"確需真正物理清除（回收區也不留）請加 --purge；查回收區內容用 --list。"
+            )
+            return
+        # ── §90-1 開場旗標：本輪跑過 workflow.py／batch_query.py 就記「已走協調層」，
+        # 之後 Read/Edit 的「強制開場閘」才放行。以 session_id 為 key、按輪天然歸零。──
+        if ("workflow.py" in low or "batch_query.py" in low):
+            _mark_workflow(sid)
+        # ── §91 查得零散閘：同一輪查詢動作（workflow.py query／batch_query.py）
+        # 累加計數，超過 WF_QUERY_THRESHOLD 就 deny，導向「一次查齊」。
+        # 只計「查詢」不計「改動」（workflow.py edit／close 不算）。
+        # 放在標旗標之後：第一次查詢先讓開場閘通過、也計為第 1 次，本身不擋。──
+        if _is_query_command(low):
+            qn = _bump_query_count(sid)
+            if qn > WF_QUERY_THRESHOLD:
+                _fire_log(sid, tool, f"DENY(wfquery={qn}/{WF_QUERY_THRESHOLD})")
+                _deny(
+                    f"【工作流機械閘 §91 查得零散】本輪查詢動作（workflow.py query／"
+                    f"batch_query.py）已第 {qn} 次，超過每輪上限 {WF_QUERY_THRESHOLD}。"
+                    f"「查得零散」正是要根治的形狀——請把這輪要查的點一次列齊、"
+                    f"合併成「一次」batch_query／workflow.py query，別想到一點查一點：\n"
+                    f"  python3 {WORKFLOW} query --src <來源:關鍵字> --dst <目標:關鍵字> "
+                    f"--conflict <目標:重複標題> --project-dir {CURRENT_PROJECT_DIR}\n"
+                    f"多筆來源用多個 --src／--dst／--conflict 串在同一次呼叫裡；"
+                    f"要完整讀整檔加 --full。確為正當分批（來源天生分散、一次塞不下）"
+                    f"可把不同來源合進同一次 --src 多值，仍是一次呼叫。"
+                )
+                return
+            _fire_log(sid, tool, f"allow(bash wfquery={qn}/{WF_QUERY_THRESHOLD})")
+            _allow()
+            return
+        _fire_log(sid, tool, "allow(bash)")
+        _allow()
+        return
+
+    # ── §86 Read 判準重寫：只擋「大檔整檔」與「分段蠶食」，一次讀全檔一律放行 ──
+    # 使用者核心訴求（§86）：不要再看到散讀回合、要一次讀全檔不分段。
+    # 於是 Read 的判準由「每輪超過 READ_THRESHOLD 次就擋」改為看「形狀」：
+    #   (a) 命中大檔白名單且非帶 limit 的小段 → 擋（大檔整檔撞 25000 上限，導向 read_internal）。
+    #   (b) 非大檔、帶 offset（從第 N 行起讀一段）→ 分段蠶食，落計數閘擋。
+    #   (c) 非大檔、不帶 offset（從頭讀全檔）→ 這正是「一次讀全檔」，直接放行、不計數。
+    # 這樣「完整讀多支不同檔案各一次」的正當改碼流程不再被誤殺為散讀。
+    if tool == "Read":
+        rpath = tin.get("file_path", "") or ""
+        # ── §90-1 強制開場閘：本輪還沒跑過 workflow.py／batch_query.py 之前，
+        # 第一個 Read 就 deny，逼開場先 workflow.py query（把「亂做許可證」收掉）。──
+        if not _did_workflow(sid):
+            _fire_log(sid, tool, "DENY(read-no-workflow §90-1)")
+            _deny(
+                f"【工作流機械閘 §90-1 強制開場】本輪還沒跑過 workflow.py／batch_query.py，"
+                f"第一步不得散讀。請先走單一入口把這輪要查的來源／目標／衝突一次查齊：\n"
+                f"  python3 {WORKFLOW} query --src <來源檔:關鍵字> --dst <目標檔:關鍵字> "
+                f"--conflict <目標檔:重複標題> --project-dir {CURRENT_PROJECT_DIR}\n"
+                f"要完整讀整檔不分段：加 --full（internal 檔完整讀、超過一百 MB 才擋）。\n"
+                f"查齊後再回來做後續 Read／Edit，即放行。"
+            )
+            return
+        # ── §90-3 內建 Read 改道：跑過協調層後，仍不讓內建 Read 整檔進脈絡，
+        # 一律 deny 導向 read_internal.py（完整讀整檔、超過一百 MB 才擋）。──
+        has_offset_early = tin.get("offset") is not None
+        has_limit_early = tin.get("limit") is not None
+        if not has_offset_early and not has_limit_early:
+            _fire_log(sid, tool, "DENY(read-reroute-internal §90-3)")
+            _deny(
+                f"【工作流機械閘 §90-3 Read 改道】內建 Read 整檔進脈絡有 2000 行截斷、"
+                f"且無一百 MB 守門。請改走內部檔完整閱讀工具（完整讀整檔、標真實行號、"
+                f"超過一百 MB 才擋）：\n"
+                f"  python3 {READ_INTERNAL} {rpath}\n"
+                f"只要某段：加 --lines A-B；只找關鍵字：加 --search「關鍵字」。"
+            )
+            return
+        big = _hits_big_file(rpath)
+        has_limit = tin.get("limit") is not None    # 帶 limit 的小段讀（已有界）
+        has_offset = tin.get("offset") is not None  # 帶 offset＝從第 N 行起讀一段＝分段
+        # (a) 大檔白名單整檔讀 → 擋
+        if big and not has_limit:
+            size, mtime = _file_stamp(rpath)
+            stamp = f"，當下大小 {size} 位元組" if size is not None else ""
+            _fire_log(sid, tool, f"DENY(read-bigfile {big}{stamp})")
+            _deny(
+                f"【工作流機械閘 §85 路二】Read 整檔讀大檔「{big}」{stamp}——"
+                f"大檔整檔進脈絡會撞 25000 token 上限只拿到部分內容，且每輪重讀計費。已擋。"
+                f"請改走內部檔查詢工具，只回命中段＋標真實行號：\n"
+                f"  python3 {READ_INTERNAL} {rpath} --search \"<關鍵字>\"\n"
+                f"確需整段讀用 --lines A-B（一次最多 400 行）；帶 limit 的小段 Read（≤300 行）仍放行。"
+            )
+            return
+        # (c) 非大檔且不帶 offset → 一次讀全檔，放行（§86 使用者訴求：一次讀全檔不分段）
+        if not big and not has_offset:
+            _fire_log(sid, tool, "allow(read-fullfile §86)")
+            _allow()
+            return
+        # (b) 非大檔但帶 offset（分段蠶食）→ 落計數閘
+        bucket, threshold = "read", READ_THRESHOLD
+
+    # ── §85 路三：Write 寫受管核心檔／跨專案路徑 → 硬擋（事前，非事後 scan）──
+    elif tool == "Write":
+        wpath = tin.get("file_path", "") or ""
+        wname = os.path.basename(wpath)
+        is_managed = wname in MANAGED_WRITE_NAMES
+        # 跨專案：目標是 .py／.json 等且不在當前 openspec 專案根底下
+        is_cross = (
+            wpath and not wpath.startswith(CURRENT_PROJECT_DIR)
+            and wpath.startswith("/home/yuchi/.claude/tools/")
+        )
+        if is_managed or is_cross:
+            size, mtime = _file_stamp(wpath)
+            exists = size is not None
+            stamp = (f"，覆寫既有檔（原大小 {size} 位元組）" if exists else "，新建檔")
+            kind = "受管核心檔" if is_managed else "跨專案路徑"
+            _fire_log(sid, tool, f"DENY(write {kind} {wname}{stamp})")
+            _deny(
+                f"【工作流機械閘 §85 路三】Write 寫入{kind}「{wpath}」{stamp}。"
+                f"寫這類檔須先在 tasks.md 立對應 [ ] 條目、再動手（跨專案寫入前置規則）。"
+                f"若本輪已立條目，請改用 apply_edits.py 做精準改動並寫入即自驗；"
+                f"確需整檔新建/覆寫，請確認已有 tasks 授權後於命令列用 bash 寫（bash 未擋此路）。"
+            )
+            return
+        _fire_log(sid, tool, "allow(write)")
+        _allow()
+        return
+
+    # ── §90-1 Edit 也受強制開場閘：本輪還沒跑過 workflow.py／batch_query.py 之前，
+    # 第一個 Edit 就 deny，逼「先查齊再動手」（符合十回合劇本：query→edit）。──
+    if tool in EDIT_TOOLS and not _did_workflow(sid):
+        _fire_log(sid, tool, "DENY(edit-no-workflow §90-1)")
+        _deny(
+            f"【工作流機械閘 §90-1 強制開場】本輪還沒跑過 workflow.py／batch_query.py 就要改碼。"
+            f"請先走單一入口把來源／目標／衝突一次查齊（要完整讀整檔加 --full）：\n"
+            f"  python3 {WORKFLOW} query --src <來源:關鍵字> --dst <目標:關鍵字> "
+            f"--conflict <目標:重複標題> --project-dir {CURRENT_PROJECT_DIR} [--full]\n"
+            f"查齊後再回來 Edit（或走 workflow.py edit / apply_edits.py），即放行。"
+        )
+        return
+
+    # 只管散讀與散改兩類；其餘（web…）一律放行
+    if tool in READ_TOOLS:
+        bucket, threshold = "read", READ_THRESHOLD
+    elif tool in EDIT_TOOLS:
+        bucket, threshold = "edit", EDIT_THRESHOLD
+    else:
+        _allow()
+        return
+
+    now = time.time()
+    st = _load_state()
+    # 淘汰過期 session
+    st = {k: v for k, v in st.items()
+          if isinstance(v, dict) and (now - v.get("t", 0) < SESSION_TTL)}
+    sess = st.get(sid) if isinstance(st.get(sid), dict) else {"t": now, "read": 0, "edit": 0}
+    sess["t"] = now
+    sess[bucket] = sess.get(bucket, 0) + 1
+    n = sess[bucket]
+    st[sid] = sess
+    _save_state(st)
+
+    if n <= threshold:
+        _fire_log(sid, tool, f"allow({bucket}={n}/{threshold})")
+        _allow()
+        return
+
+    _fire_log(sid, tool, f"DENY({bucket}={n}/{threshold})")
+    if bucket == "read":
+        _deny(
+            f"【工作流機械閘 §83】本輪散讀（Read/Grep/Glob）已第 {n} 次，超過每輪上限 {threshold}。"
+            f"「分析查詢」階段請改走 batch_query.py，一次把多檔多關鍵字收齊、共用版本戳記快取：\n"
+            f"  python3 {BATCH_QUERY} --json "
+            f"'{{\"queries\":[{{\"file\":\"<路徑或網址>\",\"kind\":\"internal|pdf|doc|web|research\","
+            f"\"keywords\":[\"關鍵字A\",\"關鍵字B\"]}}]}}' --project-dir <專案根>\n"
+            f"單檔臨時查詢用 read_internal.py --search；跨檔尋檔用 bash find/grep -rl（Bash 未擋）。"
+        )
+    else:
+        _deny(
+            f"【工作流機械閘 §83】本輪散改（Edit）已第 {n} 次，超過每輪上限 {threshold}。"
+            f"「增刪改」階段請改走 apply_edits.py，多筆改動一次原子套用、寫入即 grep 自驗：\n"
+            f"  python3 {APPLY_EDITS} --json "
+            f"'[{{\"file\":\"<路徑>\",\"old\":\"<舊字串（含縮排、須唯一）>\",\"new\":\"<新字串>\"}}]'\n"
+            f"新建檔仍可用 Write；刪檔請走 safe_delete.py（§89 起 bash 裸 rm 已納管硬擋）。"
+        )
+
+
+if __name__ == "__main__":
+    main()

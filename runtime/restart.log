@@ -1,0 +1,16 @@
+7800/tcp:            919331
+啟動 Project Arcus (port 7800)…
+PID=930082 — 日誌：/home/yuchi/.claude/openspec/changes/arcus/runtime/arcus.log
+/home/yuchi/.claude/openspec/changes/arcus/runtime/start.sh: line 26: /home/yuchi/.claude/openspec/changes/arcus/runtime/arcus.log: Permission denied
+7800/tcp:            930091
+啟動 Project Arcus (port 7800)…
+/home/yuchi/.claude/openspec/changes/arcus/runtime/start.sh: line 26: /home/yuchi/.claude/openspec/changes/arcus/runtime/arcus.log: Permission denied
+PID=931686 — 日誌：/home/yuchi/.claude/openspec/changes/arcus/runtime/arcus.log
+7800/tcp:            931690
+啟動 Project Arcus (port 7800)…
+/home/yuchi/.claude/openspec/changes/arcus/runtime/start.sh: line 26: /home/yuchi/.claude/openspec/changes/arcus/runtime/arcus.log: Permission denied
+PID=932184 — 日誌：/home/yuchi/.claude/openspec/changes/arcus/runtime/arcus.log
+7800/tcp:            932187
+啟動 Project Arcus (port 7800)…
+PID=936416 — 日誌：/home/yuchi/.claude/openspec/changes/arcus/runtime/arcus.log
+/home/yuchi/.claude/openspec/changes/arcus/runtime/start.sh: line 26: /home/yuchi/.claude/openspec/changes/arcus/runtime/arcus.log: Permission denied

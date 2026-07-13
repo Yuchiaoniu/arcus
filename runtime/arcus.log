@@ -1,0 +1,236 @@
+Project Arcus → http://localhost:7800/arcus/
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:7800
+ * Running on http://10.10.1.2:7800
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [13/Jul/2026 07:43:30] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:43:34] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:43:39] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:43:44] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:43:48] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:43:53] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:43:58] "GET /arcus/api/last-judge?project=auto-memory-sync&msg=1.對2.對%20%20%20我說過了%20%20所以檔案都應該再各自專案的資料夾裡面，不准散落再共用區 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:44:01] "GET /arcus/api/last-judge?project=auto-memory-sync&msg=1.對2.對%20%20%20我說過了%20%20所以檔案都應該再各自專案的資料夾裡面，不准散落再共用區 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:44:04] "GET /arcus/api/last-judge?project=auto-memory-sync&msg=1.對2.對%20%20%20我說過了%20%20所以檔案都應該再各自專案的資料夾裡面，不准散落再共用區 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:44:07] "GET /arcus/api/last-judge?project=auto-memory-sync&msg=1.對2.對%20%20%20我說過了%20%20所以檔案都應該再各自專案的資料夾裡面，不准散落再共用區 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:44:11] "GET /arcus/api/last-judge?project=auto-memory-sync&msg=1.對2.對%20%20%20我說過了%20%20所以檔案都應該再各自專案的資料夾裡面，不准散落再共用區 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:44:14] "GET /arcus/api/last-judge?project=auto-memory-sync&msg=1.對2.對%20%20%20我說過了%20%20所以檔案都應該再各自專案的資料夾裡面，不准散落再共用區 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:52:43] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:54:20] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:54:40] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:54:40] "[33mGET /arcus/api/log?project=auto-memory-sync HTTP/1.1[0m" 404 -
+127.0.0.1 - - [13/Jul/2026 07:55:01] "GET /arcus/api/log/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:55:02] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 07:58:25] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:08:19] "POST /arcus/api/chat HTTP/1.1" 200 -
+Project Arcus → http://localhost:7800/arcus/
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:7800
+ * Running on http://10.10.1.2:7800
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [13/Jul/2026 08:32:02] "[33mGET / HTTP/1.1[0m" 404 -
+127.0.0.1 - - [13/Jul/2026 08:32:02] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:36:22] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:40:52] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:40:55] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:40:57] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:40:57] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:40:57] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:40:57] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:40:59] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:41:59] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:41:59] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:42:01] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:42:01] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:42:01] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:42:01] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:42:03] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 08:44:35] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 09:59:14] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 09:59:15] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 09:59:17] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 09:59:17] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 09:59:17] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 09:59:17] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 09:59:17] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:06:34] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:06:35] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:06:37] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:06:37] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:06:37] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:06:37] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:06:39] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:14:53] "GET /arcus/ HTTP/1.1" 200 -
+Project Arcus → http://localhost:7800/arcus/
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:7800
+ * Running on http://10.10.1.2:7800
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [13/Jul/2026 10:23:09] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:24:18] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 10:24:21] "GET /arcus/api/projects HTTP/1.1" 200 -
+Project Arcus → http://localhost:7800/arcus/
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:7800
+ * Running on http://10.10.1.2:7800
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [13/Jul/2026 11:12:10] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 11:12:10] "GET /arcus/api/log/classified HTTP/1.1" 200 -
+Project Arcus → http://localhost:7800/arcus/
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:7800
+ * Running on http://10.10.1.2:7800
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [13/Jul/2026 11:29:50] "GET /arcus/api/functions?names=emit_selftest,append_arcus_log_batch,query_function_map HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 11:29:50] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 11:37:27] "GET /arcus/api/functions HTTP/1.1" 200 -
+Project Arcus → http://localhost:7800/arcus/
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:7800
+ * Running on http://10.10.1.2:7800
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [13/Jul/2026 12:51:13] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 12:51:34] "[31m[1mPOST /arcus/api/chat HTTP/1.1[0m" 400 -
+127.0.0.1 - - [13/Jul/2026 12:52:09] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 12:55:24] "GET /arcus/api/last-judge HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:48] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:51] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:53] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:53] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:53] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:53] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:55] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:55] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:56] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:56] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:56] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:58] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:58] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:36:59] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:42:33] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:42:33] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:42:35] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:42:35] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:42:36] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:42:36] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 13:42:38] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:08:50] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:29:35] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:29:36] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:29:39] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:29:39] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:29:41] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:29:41] "POST /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:29:41] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:29:41] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:29:41] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:30:17] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:38:00] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:38:02] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:38:03] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:38:04] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:38:04] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:38:04] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:38:06] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:39:05] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 14:40:12] "POST /arcus/api/chat HTTP/1.1" 200 -
+Project Arcus → http://localhost:7800/arcus/
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:7800
+ * Running on http://10.10.1.2:7800
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [13/Jul/2026 15:06:06] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:08:02] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:08:03] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:08:03] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:08:04] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:08:05] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:08:06] "POST /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:08:06] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:08:06] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:08:06] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:09:39] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:11:48] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:11:48] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:11:50] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:11:50] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:11:50] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:19:29] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:19:29] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:19:31] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:19:31] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:19:31] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:19:32] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:19:33] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:16] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:16] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:18] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:18] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:20] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:20] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:21] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:25] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:25] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:27] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:27] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:29] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:29] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:20:30] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+Project Arcus → http://localhost:7800/arcus/
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:7800
+ * Running on http://10.10.1.2:7800
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [13/Jul/2026 15:39:18] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:43:57] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:43:57] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:43:59] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:43:59] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:43:59] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:43:59] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:44:01] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:44:03] "GET /arcus/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:44:04] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:44:05] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:44:05] "POST /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:44:05] "GET /arcus/api/turn-status/auto-memory-sync HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:44:06] "GET /arcus/api/turn-status/thesis-learn HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:44:06] "GET /arcus/api/turn-status/grad-cert-tuijian HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:45:03] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:46:39] "POST /arcus/api/reset HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:46:39] "POST /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:46:39] "POST /arcus/api/reset HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:46:39] "POST /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:57:54] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:57:55] "POST /arcus/api/reset HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:57:55] "POST /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:57:55] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 15:57:57] "POST /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 16:01:00] "POST /arcus/api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 16:05:19] "GET /arcus/api/panes HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 16:05:19] "GET /arcus/api/projects HTTP/1.1" 200 -
+127.0.0.1 - - [13/Jul/2026 16:05:21] "GET /arcus/api/turn-status/arcus HTTP/1.1" 200 -

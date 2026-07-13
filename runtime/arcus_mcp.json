@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "arcus": {
+      "command": "python3",
+      "args": ["/home/yuchi/.claude/openspec/changes/arcus/runtime/arcus_core.py", "--mcp"]
+    }
+  }
+}

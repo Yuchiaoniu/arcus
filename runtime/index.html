@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Arcus</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#1e1e1e;--sur:#252526;--bdr:#3e3e42;
+  --txt:#d4d4d4;--mut:#888;--active-tab:#1e1e1e;
+  --tab-bg:#2d2d2d;--tab-hover:#3e3e42;
+  --blu:#0078d4;--grn:#4ec9b0;--ora:#ce9178;--red:#f44747;
+  --usr-bg:#1a2733;--usr-bdr:#264f78;
+  --bot-bg:#1e1e1e;--bot-bdr:#3e3e42;
+  --acc:#a78bfa;
+}
+html,body{height:100%;background:var(--bg);color:var(--txt);
+  font-family:'Consolas','Courier New','DFKai-SB',monospace;font-size:20px;overflow:hidden}
+body{display:flex;flex-direction:column}
+
+/* ── Tab bar ── */
+#tabbar{
+  display:flex;align-items:stretch;background:var(--tab-bg);
+  border-bottom:1px solid var(--bdr);flex-shrink:0;overflow-x:auto;overflow-y:hidden;
+  height:35px;min-height:35px;
+}
+#tabbar::-webkit-scrollbar{height:3px}
+#tabbar::-webkit-scrollbar-thumb{background:var(--bdr)}
+.tab{
+  display:flex;align-items:center;gap:6px;padding:0 14px;cursor:pointer;
+  border-right:1px solid var(--bdr);white-space:nowrap;color:var(--mut);
+  font-size:.82rem;flex-shrink:0;position:relative;background:var(--tab-bg);
+  transition:background .12s,color .12s;user-select:none;min-width:0;max-width:200px;
+}
+.tab:hover{background:var(--tab-hover);color:var(--txt)}
+.tab.active{background:var(--active-tab);color:var(--txt);border-bottom:2px solid var(--acc);}
+.tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab-close{
+  font-size:.75rem;opacity:.4;flex-shrink:0;padding:1px 3px;border-radius:3px;
+  cursor:pointer;line-height:1;
+}
+.tab-close:hover{opacity:1;background:rgba(255,255,255,.1)}
+.tab-pending{
+  background:var(--acc);color:#fff;border-radius:8px;
+  padding:0 5px;font-size:.68rem;font-weight:700;flex-shrink:0;
+}
+#btn-plus{
+  display:flex;align-items:center;padding:0 14px;cursor:pointer;color:var(--mut);
+  font-size:1.1rem;flex-shrink:0;
+}
+#btn-plus:hover{color:var(--txt);background:var(--tab-hover)}
+#btn-judge{
+  display:flex;align-items:center;padding:0 12px;cursor:pointer;color:var(--mut);
+  font-size:.76rem;flex-shrink:0;margin-left:auto;border-left:1px solid var(--bdr);
+  white-space:nowrap;user-select:none;
+}
+#btn-judge:hover{color:var(--txt);background:var(--tab-hover)}
+body.hide-judge #btn-judge{color:var(--acc)}
+
+/* ── Main area ── */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+
+/* ── Project picker overlay ── */
+#picker{
+  position:absolute;inset:0;background:var(--bg);z-index:50;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+#picker.hidden{display:none}
+#picker-hdr{
+  padding:16px 20px;border-bottom:1px solid var(--bdr);flex-shrink:0;
+  display:flex;align-items:center;gap:12px;
+}
+#picker-title{font-size:1.1rem;font-weight:700;color:var(--acc);flex:1}
+#picker-close{
+  background:none;border:none;color:var(--mut);cursor:pointer;
+  font-size:1.1rem;padding:4px 8px;border-radius:4px;
+}
+#picker-close:hover{color:var(--txt);background:var(--tab-hover)}
+#picker-search{
+  background:var(--sur);border:1px solid var(--bdr);color:var(--txt);
+  padding:7px 12px;border-radius:6px;font-size:.9rem;font-family:inherit;
+  width:280px;
+}
+#picker-search:focus{outline:none;border-color:var(--acc)}
+#picker-grid{
+  flex:1;overflow-y:auto;padding:20px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;
+}
+.pcard{
+  background:var(--sur);border:1px solid var(--bdr);border-radius:8px;
+  padding:14px 16px;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.pcard:hover{border-color:var(--acc);background:#1a1a2e}
+.pcard.in-use{opacity:.4;cursor:not-allowed;pointer-events:none}
+.pcard-name{font-size:.95rem;font-weight:700;color:var(--acc);margin-bottom:4px}
+.pcard-meta{font-size:.78rem;color:var(--mut)}
+.pcard-pending{color:var(--ora);font-weight:700}
+
+/* ── Chat panes ── */
+.chat-pane{
+  flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;
+}
+.chat-pane.hidden{display:none}
+
+.chat-header{
+  padding:8px 16px;border-bottom:1px solid var(--bdr);flex-shrink:0;
+  display:flex;align-items:center;gap:10px;background:var(--sur);
+  font-size:.85rem;
+}
+.chat-header-name{color:var(--acc);font-weight:700;flex:1}
+.chat-header-meta{color:var(--mut);font-size:.78rem}
+
+.msgs{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.msgs::-webkit-scrollbar{width:5px}
+.msgs::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:3px}
+
+.scroll-to-bottom{
+  position:absolute;bottom:72px;right:18px;
+  background:var(--acc);border:none;color:#fff;
+  width:34px;height:34px;border-radius:50%;cursor:pointer;
+  font-size:1.1rem;display:none;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:10;
+  transition:opacity .2s;
+}
+.scroll-to-bottom.show{display:flex}
+.scroll-to-bottom:hover{background:#7c3aed}
+
+.msg{font-size:.9rem;line-height:1.65;white-space:pre-wrap;word-break:break-word;
+     padding:9px 13px;border-radius:6px;max-width:88%}
+.msg.user{background:var(--usr-bg);border:1px solid var(--usr-bdr);
+          align-self:flex-end;color:#9cdcfe}
+.msg.bot{background:var(--bot-bg);border:1px solid var(--bot-bdr);
+         align-self:flex-start;color:var(--txt)}
+.msg.bot.turn-report{font-family:'Consolas','Menlo','Courier New',monospace;
+     font-size:.76rem;line-height:1.5;background:#161b22;border:1px dashed var(--bot-bdr);
+     color:#c9d1d9;max-width:96%;overflow-x:auto}
+/* 判官回覆訊息隱藏開關：body 掛 hide-judge 時，收合所有標記 judge-msg 的判官泡泡（不刪程式、可隨時切回） */
+body.hide-judge .msg.judge-msg{display:none}
+.msg.bot .cursor{display:inline-block;width:8px;height:1em;
+                 background:var(--txt);opacity:.7;animation:blink .7s step-end infinite}
+@keyframes blink{0%,100%{opacity:.7}50%{opacity:0}}
+.msg-time{display:block;font-size:.66rem;color:var(--mut);margin-top:4px;opacity:.75;text-align:right}
+.msg.bot .msg-time{text-align:left}
+.msg-warn{display:block;font-size:.72rem;color:#f97316;margin-top:6px;padding:3px 6px;
+          background:rgba(249,115,22,.1);border-left:2px solid #f97316;border-radius:2px}
+
+.chat-footer{
+  padding:10px 16px;border-top:1px solid var(--bdr);background:var(--sur);
+  display:flex;align-items:flex-end;gap:10px;flex-shrink:0;
+}
+.chat-input{
+  flex:1;background:var(--bg);border:1px solid var(--bdr);color:var(--txt);
+  border-radius:6px;padding:9px 12px;font-size:.9rem;resize:none;
+  font-family:inherit;height:44px;min-height:44px;max-height:160px;
+  line-height:1.4;
+}
+.chat-input:focus{outline:none;border-color:var(--acc)}
+.btn-send{
+  background:var(--acc);border:none;color:#fff;padding:10px 18px;
+  border-radius:6px;cursor:pointer;font-size:.9rem;font-weight:700;
+  white-space:nowrap;flex-shrink:0;align-self:flex-end;
+}
+.btn-send:hover{background:#7c3aed}
+.btn-send:disabled{opacity:.35;cursor:not-allowed}
+
+/* ── Empty state ── */
+#empty{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;color:var(--mut);
+}
+#empty.hidden{display:none}
+#empty-icon{font-size:3rem;opacity:.3}
+#empty-hint{font-size:.95rem}
+#btn-open-picker{
+  background:var(--acc);border:none;color:#fff;padding:10px 24px;
+  border-radius:6px;cursor:pointer;font-size:.95rem;font-weight:700;
+}
+#btn-open-picker:hover{background:#7c3aed}
+</style>
+</head>
+<body>
+
+<!-- Tab bar -->
+<div id="tabbar">
+  <div id="btn-plus" onclick="openPicker()" title="開啟專案">＋</div>
+  <div id="btn-judge" onclick="toggleJudge()" title="顯示／隱藏判官回覆訊息">判官：顯示</div>
+</div>
+
+<!-- Main area -->
+<div id="main">
+
+  <!-- Empty state -->
+  <div id="empty">
+    <div id="empty-icon">⬡</div>
+    <div id="empty-hint">Project Arcus — 尚未開啟任何專案</div>
+    <button id="btn-open-picker" onclick="openPicker()">選擇專案</button>
+  </div>
+
+  <!-- Project picker overlay -->
+  <div id="picker" class="hidden">
+    <div id="picker-hdr">
+      <span id="picker-title">⬡ Project Arcus — 選擇專案</span>
+      <input id="picker-search" type="text" placeholder="搜尋專案名稱…" oninput="filterPicker()" autocomplete="off">
+      <button id="picker-close" onclick="closePicker()">✕</button>
+    </div>
+    <div id="picker-grid"></div>
+  </div>
+
+  <!-- Chat panes rendered here dynamically -->
+
+</div>
+
+<script>
+// ── 常數 ──
+const API = '/arcus/api';   // 所有 fetch 使用絕對路徑
+
+// ── State ──
+let projects = [];
+let openTabs = [];
+let activeTab = null;
+const streamingMap = new Map();
+// §27：每專案「本輪是否有未收完的內容需補回」的狀態，供關螢幕／切走再回來時重新同步。
+// 電腦版正常收完會把該專案項目清成 null，故 visibilitychange 不會誤觸發。
+const pendingRecovery = new Map();
+// §30 純顯示化：分辨「真的在串流」與「凍結殭屍串流」，並讓 resync 能作廢舊串流閉包。
+const lastActivity = new Map();   // 每專案串流最近一次收到資料（含心跳）的時間戳
+const streamEpoch = new Map();    // 每專案送出世代；resync 會 bump，使凍結串流的舊 finally 閉包失效
+const STALE_STREAM_MS = 12000;    // 串流中但超過此毫秒無任何資料 → 視為凍結、允許回前景時 resync（心跳 10 秒，取 12 秒為界）
+let pickerPollId = null;
+
+// ── Init ──
+// 判官回覆訊息顯示開關（純前端、記在本機 localStorage，不動後端、不刪程式碼）
+function applyJudgePref() {
+  const hidden = localStorage.getItem('arcus-hideJudge') === '1';
+  document.body.classList.toggle('hide-judge', hidden);
+  const btn = document.getElementById('btn-judge');
+  if (btn) btn.textContent = hidden ? '判官：隱藏' : '判官：顯示';
+}
+function toggleJudge() {
+  const hidden = localStorage.getItem('arcus-hideJudge') === '1';
+  localStorage.setItem('arcus-hideJudge', hidden ? '0' : '1');
+  applyJudgePref();
+}
+
+async function init() {
+  applyJudgePref();
+  await loadProjects();
+  if (projects.length === 0) return;
+  // §30：優先採用後端共享的分頁集合（跨裝置同步），後端為空才退回本機 localStorage 快取。
+  let saved = [];
+  try {
+    const r = await fetch(`${API}/panes`);
+    const remote = await r.json();
+    if (Array.isArray(remote) && remote.length) saved = remote;
+  } catch(_) {}
+  if (!saved.length) {
+    saved = JSON.parse(localStorage.getItem('arcus-openPanes') || '[]');
+  }
+  if (saved.length > 0) {
+    saved.forEach(name => openPaneSilent(name));
+    if (openTabs.length) switchTab(openTabs[0].name);
+    persistPanes();   // 若後端原本為空（來自 localStorage 退路）→ 順手把集合種回後端
+    // §32：對每個開啟分頁，若後端有進行中的一輪，掛回其直播（思考中鼠標＋內容續播）
+    openTabs.slice().forEach(t => attachTurn(t.name));
+  } else {
+    openPicker();
+  }
+}
+
+async function loadProjects() {
+  try {
+    const r = await fetch(`${API}/projects`);
+    projects = await r.json();
+  } catch(e) {
+    console.error('loadProjects', e);
+  }
+}
+
+// ── Picker ──
+async function openPicker() {
+  await loadProjects();
+  renderPickerGrid('');
+  document.getElementById('picker').classList.remove('hidden');
+  document.getElementById('picker-search').value = '';
+  document.getElementById('picker-search').focus();
+  clearInterval(pickerPollId);
+  pickerPollId = setInterval(async () => {
+    await loadProjects();
+    const q = document.getElementById('picker-search').value.toLowerCase();
+    renderPickerGrid(q);
+  }, 3000);
+}
+
+function closePicker() {
+  clearInterval(pickerPollId);
+  pickerPollId = null;
+  document.getElementById('picker').classList.add('hidden');
+}
+
+function filterPicker() {
+  const q = document.getElementById('picker-search').value.toLowerCase();
+  renderPickerGrid(q);
+}
+
+function renderPickerGrid(q) {
+  const grid = document.getElementById('picker-grid');
+  const openNames = new Set(openTabs.map(t => t.name));
+  const filtered = projects.filter(p => p.name.toLowerCase().includes(q));
+  grid.innerHTML = filtered.map(p => {
+    const inUse = openNames.has(p.name);
+    return `<div class="pcard${inUse?' in-use':''}" onclick="selectProject('${esc(p.name)}')">
+      <div class="pcard-name">${esc(p.name)}</div>
+      <div class="pcard-meta">
+        ${p.nextTask ? `<span style="opacity:.7;font-size:.73rem">${esc(p.nextTask.slice(0,60))}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectProject(name) {
+  if (openTabs.find(t => t.name === name)) {
+    switchTab(name);
+    closePicker();
+    return;
+  }
+  const proj = projects.find(p => p.name === name) || {name, pending:0, done:0};
+  openTabs.push(proj);
+  createChatPane(name);
+  renderTabBar();
+  switchTab(name);
+  closePicker();
+  persistPanes();
+}
+
+// ── Tab bar ──
+function renderTabBar() {
+  const bar = document.getElementById('tabbar');
+  bar.querySelectorAll('.tab').forEach(t => t.remove());
+  const btn = document.getElementById('btn-plus');
+  openTabs.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'tab' + (t.name === activeTab ? ' active' : '');
+    el.dataset.name = t.name;
+    el.innerHTML = `
+      <span class="tab-name">${esc(t.name)}</span>
+      <span class="tab-close" onclick="closeTab(event,'${esc(t.name)}')">✕</span>`;
+    el.addEventListener('click', () => switchTab(t.name));
+    bar.insertBefore(el, btn);
+  });
+  document.getElementById('empty').classList.toggle('hidden', openTabs.length > 0);
+}
+
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.name === name);
+  });
+  document.querySelectorAll('.chat-pane').forEach(p => {
+    p.classList.toggle('hidden', p.dataset.name !== name);
+  });
+  scrollBottom(name);
+}
+
+function closeTab(e, name) {
+  e.stopPropagation();
+  fetch(`${API}/reset`, {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({project: name})}).catch(()=>{});
+  openTabs = openTabs.filter(t => t.name !== name);
+  const pane = document.querySelector(`.chat-pane[data-name="${name}"]`);
+  if (pane) pane.remove();
+  if (activeTab === name) {
+    activeTab = openTabs.length ? openTabs[openTabs.length-1].name : null;
+    if (activeTab) switchTab(activeTab);
+  }
+  renderTabBar();
+  persistPanes();
+}
+
+// ── Chat pane ──
+function createChatPane(name) {
+  const main = document.getElementById('main');
+  const proj = projects.find(p => p.name === name) || {name, pending:0, done:0};
+  const pane = document.createElement('div');
+  pane.className = 'chat-pane hidden';
+  pane.dataset.name = name;
+  pane.innerHTML = `
+    <div class="chat-header">
+      <span class="chat-header-name">⬡ ${esc(name)}</span>
+      <span class="chat-header-meta" id="meta-${esc(name)}"></span>
+      <button id="stop-${esc(name)}" style="
+        background:none;border:1px solid var(--red);color:var(--red);
+        padding:2px 10px;border-radius:4px;cursor:pointer;font-size:.78rem;display:none"
+        onclick="stopChat('${esc(name)}')">■ 停止</button>
+    </div>
+    <div class="msgs" id="msgs-${esc(name)}">
+      ${(proj.logTurns || []).map(t => renderUserMsg(t.user, t.time) + renderBotMsg(t.bot, t.time) + (t.judge ? renderBotMsg(t.judge, t.time, 'judge-msg') : '')).join('')}
+    </div>
+    <button class="scroll-to-bottom" id="scrollbtn-${esc(name)}" onclick="scrollBottom('${esc(name)}')">↓</button>
+    <div class="chat-footer">
+      <textarea class="chat-input" id="tin-${esc(name)}" placeholder="輸入訊息（Shift+Enter 換行，Enter 送出）…"
+        onkeydown="handleKey(event,'${esc(name)}')"></textarea>
+      <button class="btn-send" id="sendbtn-${esc(name)}" onclick="sendMsg('${esc(name)}')">送出</button>
+    </div>`;
+  main.appendChild(pane);
+  autoResize(pane.querySelector('textarea'));
+  initScrollBtn(name);
+  scrollBottom(name);
+}
+
+function nowUTC8() {
+  const t = new Date(Date.now() + 8 * 3600000);
+  return String(t.getUTCHours()).padStart(2,'0') + ':' + String(t.getUTCMinutes()).padStart(2,'0');
+}
+function renderBotMsg(text, time, extraClass) {
+  const ts = time ? `<span class="msg-time">${escHtml(time.slice(-5))}</span>` : '';
+  const cls = extraClass ? ' ' + extraClass : '';
+  return `<div class="msg bot${cls}">${escHtml(text)}${ts}</div>`;
+}
+function renderUserMsg(text, time) {
+  const ts = time ? `<span class="msg-time">${escHtml(time.slice(-5))}</span>` : '';
+  return `<div class="msg user">${escHtml(text)}${ts}</div>`;
+}
+
+function handleKey(e, name) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMsg(name);
+  }
+}
+
+function autoResize(ta) {
+  ta.addEventListener('input', () => {
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 160) + 'px';
+  });
+}
+
+// ── Send / Stream ──
+async function sendMsg(name) {
+  const tin = document.getElementById('tin-' + name);
+  const msg = tin.value.trim();
+  if (!msg || streamingMap.get(name)) return;
+
+  tin.value = '';
+  tin.style.height = '44px';
+
+  appendMsg(name, 'user', msg, nowUTC8());
+  const botEl = appendMsg(name, 'bot', '');
+  botEl.innerHTML = '<span class="cursor"></span>';
+
+  streamingMap.set(name, true);
+  // §30：本次送出取得一個世代號。resync（回前景對齊）會 bump 世代，
+  // 使本閉包的 finally 在被 resync 取代後變成 no-op，避免凍結殭屍串流重複補判官。
+  const myEpoch = (streamEpoch.get(name) || 0) + 1;
+  streamEpoch.set(name, myEpoch);
+  lastActivity.set(name, Date.now());
+  setSendEnabled(name, false);
+  showStopBtn(name, true);
+
+  let buf = '';
+  let gotDone = false;
+  let gotReport = false;   // §27：本輪判官那則回覆訊息是否已收到
+  try {
+    const res = await fetch(`${API}/chat`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({project: name, userMsg: msg})
+    });
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let leftover = '';   // §29：跨封包被切斷的半行，留到下一塊接回，避免中段資料被靜默丟棄
+    const handleLine = (line) => {
+      if (!line.startsWith('data: ')) return;
+      const raw = line.slice(6);
+      if (raw === '[DONE]') return;
+      try {
+        const d = JSON.parse(raw);
+        if (d.t) { buf += d.t; botEl.innerHTML = escHtml(buf) + '<span class="cursor"></span>';
+          const _m = document.getElementById('msgs-' + name);
+          if (_m && _m.scrollHeight - _m.scrollTop - _m.clientHeight < 120) scrollBottom(name);
+        }
+        if (d.done) { gotDone = true; botEl.innerHTML = escHtml(buf) + `<span class="msg-time">${nowUTC8()}</span>`; }
+        if (d.warnings && d.warnings.length) {
+          const labels = d.warnings.map(w => escHtml(w)).join('、');
+          botEl.innerHTML += `<span class="msg-warn">⚠ 自檢警告：${labels}</span>`;
+        }
+        if (d.report) {
+          // 一回二：本輪體帳（時間拆帳）＋判官解析，用一般 bot 訊息樣式呈現
+          gotReport = true;   // §27：判官那則已收到，之後不需補回
+          const rEl = appendMsg(name, 'bot', '');
+          rEl.classList.add('judge-msg');   // 標記判官泡泡，供顯示開關選取隱藏
+          rEl.innerHTML = escHtml(d.report) + `<span class="msg-time">${nowUTC8()}</span>`;
+          scrollBottom(name);
+        }
+      } catch(_) {}
+    };
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      lastActivity.set(name, Date.now());   // §30：每收到一塊資料（含心跳）就更新，供回前景判斷是否仍在串流
+      leftover += dec.decode(value, {stream:true});   // §29：串流模式解碼，跨封包的中文字不會被切成亂碼
+      const lines = leftover.split('\n');
+      leftover = lines.pop();   // 最後一段可能是半行，保留到下次接回
+      for (const line of lines) handleLine(line);
+    }
+    leftover += dec.decode();          // §29：flush 解碼器殘留位元組
+    if (leftover) handleLine(leftover);  // 收尾最後一整行（若結尾無換行）
+  } catch(e) {
+    if (!buf) { botEl.innerHTML = `<span style="color:var(--red)">[連線錯誤] ${esc(String(e))}</span>`; }
+  } finally {
+    // §30：世代已被 resync bump → 本閉包是被回前景對齊取代的凍結殭屍串流，不再動任何 UI，避免重複補判官。
+    if (streamEpoch.get(name) === myEpoch) {
+      streamingMap.set(name, false);
+      setSendEnabled(name, true);
+      showStopBtn(name, false);
+      scrollBottom(name);
+      const needMain = !gotDone;
+      const needReport = !gotReport;
+      if (needMain || needReport) {
+        // §27：主回覆或判官那則任一沒收完 → 記為待補，立即嘗試補回。
+        // 若此刻分頁在背景（關螢幕）補回可能也失敗，待補狀態留著，
+        // 等 visibilitychange 回前景時再補一次。
+        if (needMain && buf) {
+          botEl.innerHTML = escHtml(buf) + '<span class="msg-warn">⚠ 連線中斷，正在自動補回完整回應…</span>';
+        }
+        pendingRecovery.set(name, {msg, botEl, partialLen: buf.length, needMain, needReport, running: false});
+        recoverTurn(name);
+      } else {
+        pendingRecovery.set(name, null);   // 完整收完（電腦版正常路徑）→ 清除待補，不留給 visibilitychange
+        if (!buf) botEl.remove();
+      }
+    }
+  }
+}
+
+// §32：頁面載入／回前景時，若後端有進行中的一輪，掛回其直播（思考中鼠標＋內容續播）。
+// 與 sendMsg 不同：不送新訊息，改查 turn-status 取回 userMsg 重畫使用者泡泡，再開 attach 串流
+// 先補送 backlog（後端已生成的內容）＋收 live。收尾沿用 §27 補回邏輯，語義與 sendMsg 一致。
+async function attachTurn(name) {
+  if (streamingMap.get(name)) return;   // 本分頁正在自己串流 → 不重複掛
+  let msg = '';
+  try {
+    const r = await fetch(`${API}/turn-status/${encodeURIComponent(name)}`);
+    const s = await r.json();
+    if (!s || !s.active) return;        // 無進行中的一輪 → 交給讀 log.md 的既有路徑
+    msg = String(s.userMsg || '');
+  } catch(_) { return; }
+
+  appendMsg(name, 'user', msg, nowUTC8());
+  const botEl = appendMsg(name, 'bot', '');
+  botEl.innerHTML = '<span class="cursor"></span>';   // 思考中鼠標
+
+  streamingMap.set(name, true);
+  const myEpoch = (streamEpoch.get(name) || 0) + 1;
+  streamEpoch.set(name, myEpoch);
+  lastActivity.set(name, Date.now());
+  setSendEnabled(name, false);
+  showStopBtn(name, true);
+
+  let buf = '';
+  let gotDone = false;
+  let gotReport = false;
+  try {
+    const res = await fetch(`${API}/attach/${encodeURIComponent(name)}`);
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let leftover = '';
+    const handleLine = (line) => {
+      if (!line.startsWith('data: ')) return;
+      const raw = line.slice(6);
+      if (raw === '[DONE]') return;
+      try {
+        const d = JSON.parse(raw);
+        if (d.t) { buf += d.t; botEl.innerHTML = escHtml(buf) + '<span class="cursor"></span>';
+          const _m = document.getElementById('msgs-' + name);
+          if (_m && _m.scrollHeight - _m.scrollTop - _m.clientHeight < 120) scrollBottom(name);
+        }
+        if (d.done) { gotDone = true; botEl.innerHTML = escHtml(buf) + `<span class="msg-time">${nowUTC8()}</span>`; }
+        if (d.warnings && d.warnings.length) {
+          const labels = d.warnings.map(w => escHtml(w)).join('、');
+          botEl.innerHTML += `<span class="msg-warn">⚠ 自檢警告：${labels}</span>`;
+        }
+        if (d.report) {
+          gotReport = true;
+          const rEl = appendMsg(name, 'bot', '');
+          rEl.classList.add('judge-msg');   // 標記判官泡泡，供顯示開關選取隱藏
+          rEl.innerHTML = escHtml(d.report) + `<span class="msg-time">${nowUTC8()}</span>`;
+          scrollBottom(name);
+        }
+      } catch(_) {}
+    };
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      lastActivity.set(name, Date.now());
+      leftover += dec.decode(value, {stream:true});
+      const lines = leftover.split('\n');
+      leftover = lines.pop();
+      for (const line of lines) handleLine(line);
+    }
+    leftover += dec.decode();
+    if (leftover) handleLine(leftover);
+  } catch(e) {
+    if (!buf) { botEl.innerHTML = `<span style="color:var(--red)">[連線錯誤] ${esc(String(e))}</span>`; }
+  } finally {
+    if (streamEpoch.get(name) === myEpoch) {
+      streamingMap.set(name, false);
+      setSendEnabled(name, true);
+      showStopBtn(name, false);
+      scrollBottom(name);
+      const needMain = !gotDone;
+      const needReport = !gotReport;
+      if (needMain || needReport) {
+        if (needMain && buf) {
+          botEl.innerHTML = escHtml(buf) + '<span class="msg-warn">⚠ 連線中斷，正在自動補回完整回應…</span>';
+        }
+        pendingRecovery.set(name, {msg, botEl, partialLen: buf.length, needMain, needReport, running: false});
+        recoverTurn(name);
+      } else {
+        pendingRecovery.set(name, null);
+        if (!buf) botEl.remove();
+      }
+    }
+  }
+}
+
+// §27：統一補回一輪未收完的內容（主回覆本文＋判官那則），可重入、可被 visibilitychange 再次呼叫。
+async function recoverTurn(name) {
+  const st = pendingRecovery.get(name);
+  if (!st || st.running) return;
+  st.running = true;
+  try {
+    if (st.needMain) {
+      const ok = await recoverLastTurn(name, st.botEl, st.partialLen);
+      if (ok) { st.needMain = false; }
+      else if (!st.partialLen && st.botEl) { st.botEl.remove(); st.botEl = null; }
+    }
+    if (st.needReport) {
+      const ok = await recoverJudge(name, st.msg);
+      if (ok) { st.needReport = false; }
+    }
+    if (!st.needMain && !st.needReport) { pendingRecovery.set(name, null); }
+  } finally {
+    const cur = pendingRecovery.get(name);
+    if (cur) cur.running = false;
+  }
+}
+
+// §27：補回判官那則回覆訊息。抓 last-judge 端點，用本輪使用者訊息前綴比對確認同一輪，才補一顆泡泡。
+async function recoverJudge(name, msg) {
+  const key = String(msg || '').slice(0, 30);
+  if (!key) return false;
+  for (let i = 0; i < 6; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    try {
+      const r = await fetch(`${API}/last-judge?project=${encodeURIComponent(name)}&msg=${encodeURIComponent(String(msg || ''))}`);
+      const d = await r.json();
+      if (d && d.report && d.userMsg && String(d.userMsg).slice(0, 30) === key) {
+        const rEl = appendMsg(name, 'bot', '');
+        rEl.classList.add('judge-msg');   // 標記判官泡泡，供顯示開關選取隱藏
+        rEl.innerHTML = escHtml(d.report) + `<span class="msg-time">${escHtml(String(d.time || '').slice(-5))}</span>`;
+        scrollBottom(name);
+        return true;
+      }
+    } catch(_) {}
+  }
+  return false;
+}
+
+// 串流中斷但伺服器已把完整回應寫進 log.md：輪詢 /api/projects 補回最後一輪
+async function recoverLastTurn(name, botEl, partialLen) {
+  for (let i = 0; i < 6; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    try {
+      const r = await fetch(`${API}/projects`);
+      const data = await r.json();
+      const arr = Array.isArray(data) ? data : (data.projects || []);
+      const p = arr.find(x => x.name === name);
+      const turns = p && p.logTurns;
+      if (turns && turns.length) {
+        const last = turns[turns.length - 1];
+        if (last && last.bot && last.bot.length > partialLen) {
+          botEl.innerHTML = escHtml(last.bot) + `<span class="msg-time">${escHtml(String(last.time || '').slice(-5))}</span>`;
+          return true;
+        }
+      }
+    } catch(_) {}
+  }
+  return false;
+}
+
+function stopChat(name) {
+  fetch(`${API}/stop`, {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({project: name})}).catch(()=>{});
+  streamingMap.set(name, false);
+  setSendEnabled(name, true);
+  showStopBtn(name, false);
+}
+
+function appendMsg(name, role, text, time) {
+  const msgs = document.getElementById('msgs-' + name);
+  const el = document.createElement('div');
+  el.className = 'msg ' + role;
+  const ts = time ? `<span class="msg-time">${escHtml(time)}</span>` : '';
+  el.innerHTML = escHtml(text) + ts;
+  msgs.appendChild(el);
+  scrollBottom(name);
+  return el;
+}
+
+function scrollBottom(name) {
+  const msgs = document.getElementById('msgs-' + name);
+  if (!msgs) return;
+  msgs.scrollTop = msgs.scrollHeight;
+  // 視窗剛從隱藏切為顯示時，版面尚未計算高度，下一影格再捲一次才會真正到底
+  requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
+  const btn = document.getElementById('scrollbtn-' + name);
+  if (btn) btn.classList.remove('show');
+}
+
+function initScrollBtn(name) {
+  const msgs = document.getElementById('msgs-' + name);
+  const btn = document.getElementById('scrollbtn-' + name);
+  if (!msgs || !btn) return;
+  msgs.addEventListener('scroll', () => {
+    const atBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 40;
+    btn.classList.toggle('show', !atBottom);
+  });
+}
+
+function setSendEnabled(name, en) {
+  const btn = document.getElementById('sendbtn-' + name);
+  if (btn) btn.disabled = !en;
+}
+
+function showStopBtn(name, show) {
+  const btn = document.getElementById('stop-' + name);
+  if (btn) btn.style.display = show ? 'block' : 'none';
+}
+
+// ── Keyboard shortcut ──
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closePicker();
+});
+
+// §30：把某專案面板整段跟後端對齊（純顯示化）。串流中則跳過（護欄，保護電腦版正在跑的輸出），
+// 否則抓 /api/projects 取該專案 logTurns（含 §29 判官）整段重繪 msgs，
+// 達成「回前景＝跟後端要完整結果」，不再依賴 finally 有沒有跑或 pendingRecovery 有沒有登記。
+async function resyncPane(name) {
+  if (streamingMap.get(name)) return;
+  const msgs = document.getElementById('msgs-' + name);
+  if (!msgs) return;
+  try {
+    const r = await fetch(`${API}/projects`);
+    const data = await r.json();
+    const arr = Array.isArray(data) ? data : (data.projects || []);
+    const p = arr.find(x => x.name === name);
+    if (!p) return;
+    const turns = p.logTurns || [];
+    msgs.innerHTML = turns.map(t =>
+      renderUserMsg(t.user, t.time) + renderBotMsg(t.bot, t.time) + (t.judge ? renderBotMsg(t.judge, t.time, 'judge-msg') : '')
+    ).join('');
+    streamEpoch.set(name, (streamEpoch.get(name) || 0) + 1);  // 作廢任何凍結殭屍串流閉包，避免其 finally 重複補判官
+    streamingMap.set(name, false);
+    pendingRecovery.set(name, null);
+    scrollBottom(name);
+  } catch(_) {}
+}
+
+// §30：把目前開啟的分頁集合寫回後端（跨裝置共享）＋本機 localStorage 快取。
+function persistPanes() {
+  const names = openTabs.map(t => t.name);
+  localStorage.setItem('arcus-openPanes', JSON.stringify(names));
+  fetch(`${API}/panes`, {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({panes: names})}).catch(()=>{});
+}
+
+// §30：靜默開一個分頁（套用後端狀態用，不回寫後端、不動 picker），避免調和造成回授迴圈。
+function openPaneSilent(name) {
+  if (openTabs.find(t => t.name === name)) return;
+  const proj = projects.find(p => p.name === name) || {name, pending:0, done:0};
+  openTabs.push(proj);
+  createChatPane(name);
+  renderTabBar();
+  if (!activeTab) { activeTab = name; switchTab(name); }
+}
+
+// §30：靜默關一個分頁（套用後端狀態用）。不呼叫 /reset、不回寫後端，只從畫面移除。
+function closePaneSilent(name) {
+  openTabs = openTabs.filter(t => t.name !== name);
+  const pane = document.querySelector(`.chat-pane[data-name="${name}"]`);
+  if (pane) pane.remove();
+  if (activeTab === name) {
+    activeTab = openTabs.length ? openTabs[openTabs.length-1].name : null;
+    if (activeTab) switchTab(activeTab);
+  }
+  renderTabBar();
+}
+
+// §30：回前景／初始化時跟後端對齊「開了哪些分頁」，避免手機開 2 個、電腦開 5 個的不同步。
+async function reconcilePanes() {
+  let remote;
+  try {
+    const r = await fetch(`${API}/panes`);
+    remote = await r.json();
+  } catch(_) { return; }
+  if (!Array.isArray(remote)) return;
+  const remoteSet = new Set(remote);
+  for (const nm of remote) {                              // 補開後端有、本機沒有的
+    if (!openTabs.find(t => t.name === nm)) openPaneSilent(nm);
+  }
+  for (const t of [...openTabs]) {                        // 關掉本機有、後端沒有的（串流中的不關，避免打斷）
+    if (!remoteSet.has(t.name) && !streamingMap.get(t.name)) closePaneSilent(t.name);
+  }
+}
+
+// §30：關螢幕／切走再回到前景時，先跟後端對齊「開了哪些分頁」，再對每個分頁一律跟後端對齊內容。
+// 護欄：串流中且最近 12 秒內有活動 → 真的在串流，不打斷（保護電腦版輸出）；
+// 沒串流、或串流但已靜默凍結（超過 12 秒無資料）→ 一律 resync，不再依賴 pendingRecovery 有沒有登記。
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return;
+  await reconcilePanes();
+  const now = Date.now();
+  for (const t of openTabs) {
+    const name = t.name;
+    if (streamingMap.get(name) && (now - (lastActivity.get(name) || 0) < STALE_STREAM_MS)) continue;
+    await resyncPane(name);
+    attachTurn(name);   // §32：resync 對齊 log.md 已完成內容後，再掛回進行中那一輪（若有）
+  }
+});
+
+// ── Helpers ──
+function esc(s) {
+  return String(s).replace(/'/g,"&#39;").replace(/"/g,'&quot;');
+}
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+init();
+</script>
+</body>
+</html>
